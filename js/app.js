@@ -106,7 +106,7 @@ function bindLearn(){$$("[data-lesson]").forEach(b=>b.onclick=()=>showLesson(+b.
 function $$(s){return [...document.querySelectorAll(s)];}
 function bindGame(){
  $$("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;$$("[data-mode]").forEach(x=>x.classList.toggle("selected",x===b));});
- $("#gameMount").addEventListener("click",e=>{const sq=e.target.closest("[data-square]")?.dataset.square;if(sq)handleSquare(sq);});
+ $("#gameMount").onclick=e=>{const sq=e.target.closest("[data-square]")?.dataset.square;if(sq)handleSquare(sq);};
  $("#undoBtn").onclick=()=>{if(game.history().length){game.undo();if(mode==="ai"&&game.history().length)game.undo();lastMove=null;selected=null;legalTargets=[];$("#gameMount").innerHTML=gamePanel();bindGame();}};
  $("#flipBtn").onclick=()=>{$("#gameMount .chessboard").classList.toggle("flipped");};
  $("#newBtn").onclick=()=>{game.reset();history=[];selected=null;legalTargets=[];lastMove=null;clock={w:600,b:600,run:false,last:0};$("#gameMount").innerHTML=gamePanel();bindGame();};
@@ -121,7 +121,7 @@ function handleSquare(sq){
 function makeMove(from,to,promotion="q"){
  try{const m=game.move({from,to,promotion});if(!m)return;lastMove={from,to};selected=null;legalTargets=[];if(!clock.run)startClock();if(game.isGameOver()){clock.run=false;data.games++;if(game.isCheckmate()&&game.turn()==="b"){data.wins++;data.xp+=30;}save();}refreshBoard();if(mode==="ai"&&!game.isGameOver()&&game.turn()==="b")setTimeout(aiMove,450);}catch(e){selected=null;legalTargets=[];refreshBoard();}
 }
-function refreshBoard(){const board=$("#gameMount .chessboard");if(!board)return;const wrap=$("#gameMount .board-panel");const old=wrap.querySelector(".board-wrap");old.outerHTML=boardHTML();$("#gameStatus").textContent=statusText();const hist=moveList();$("#moveList").innerHTML=hist.length?hist.map((m,i)=>i%2===0?`<div class="move-row"><b>${m.n}.</b><span>${m.san}</span><span>${hist[i+1]?.san||""}</span></div>`:"").join(""):'<p class="muted empty-moves">ابدأ بتحريك قطعة على الرقعة.</p>';$("#gameMount .chessboard").addEventListener("click",e=>{const sq=e.target.closest("[data-square]")?.dataset.square;if(sq)handleSquare(sq);});}
+function refreshBoard(){const board=$("#gameMount .chessboard");if(!board)return;const wrap=$("#gameMount .board-panel");const old=wrap.querySelector(".board-wrap");old.outerHTML=boardHTML();$("#gameStatus").textContent=statusText();const hist=moveList();$("#moveList").innerHTML=hist.length?hist.map((m,i)=>i%2===0?`<div class="move-row"><b>${m.n}.</b><span>${m.san}</span><span>${hist[i+1]?.san||""}</span></div>`:"").join(""):'<p class="muted empty-moves">ابدأ بتحريك قطعة على الرقعة.</p>';}
 function aiMove(){if(game.isGameOver()||game.turn()!=="b")return;aiBusy=true;const moves=game.moves({verbose:true});moves.sort((a,b)=>moveScore(b)-moveScore(a));const top=moves.slice(0,Math.min(4,moves.length));const move=top[Math.floor(Math.random()*top.length)];if(move)makeMove(move.from,move.to,move.promotion||"q");aiBusy=false;}
 function moveScore(m){let score=0;if(m.captured)score+=({p:1,n:3,b:3,r:5,q:9}[m.captured]||0)*10;if(m.san.includes("+"))score+=4;if(m.san.includes("#"))score+=1000;if(m.flags.includes("k")||m.flags.includes("q"))score+=2;return score+Math.random()*2;}
 function bindPuzzle(){
@@ -133,6 +133,5 @@ function bindPuzzle(){
 function bindOpenings(){$$("[data-opening]").forEach(b=>b.onclick=()=>{const o=openings[+b.dataset.opening],g=new Chess();o[3].split(" ").forEach(m=>{try{g.move({from:m.slice(0,2),to:m.slice(2,4),promotion:m[4]||"q"});}catch(e){}});$("#openingStage").innerHTML=`<section class="lesson-stage"><div><span class="eyebrow">OPENING STUDY</span><h2>${o[0]}</h2><p class="muted">${o[2]}</p><p class="notation">${o[1]}</p></div><div>${boardHTML(g,false)}</div></section>`;});}
 function bindProgress(){$("#saveName").onclick=()=>{data.name=$("#playerName").value.trim().slice(0,20)||"Player";save();$("#levelChip").textContent="LEVEL "+String(Math.floor(data.xp/200)+1).padStart(2,"0");};}
 function bindSettings(){$("#resetProgress").onclick=()=>{if(confirm("هل تريد حذف تقدمك بالكامل؟")){data=fresh();save();render();}};}
-function bindPuzzle(){}
 window.addEventListener("hashchange",render);
 render();
